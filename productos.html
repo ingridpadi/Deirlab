@@ -2,116 +2,226 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+
+    <!-- Permite que el diseño se adapte a celular, tablet y computadora -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Explora el catálogo de reactivos de DeirLab para laboratorio e industria.">
+
     <title>Catálogo de Reactivos</title>
 
     <link rel="stylesheet" href="CSS/productos.css">
-    <link rel="stylesheet" href="CSS/header.css">
-    <link rel="stylesheet" href="CSS/footer.css">
     <script src="scripts/carrito-storage.js" defer></script>
     <script src="scripts/productos.js" defer></script>
-    <script src="scripts/catalogo.js" defer></script>
     <script src="scripts/components.js" defer></script>
+    <style>
+        /* Previsualización de imagen en el panel de detalle:
+           tamaño fijo y recorte proporcional, sin deformarse
+           ni mostrarse al tamaño original del archivo. */
+        .detalle__imagen {
+            width: 100%;
+            max-width: 320px;
+            height: 220px;
+            object-fit: cover;
+            border-radius: 8px;
+            display: block;
+            margin: 0 auto 1rem;
+        }
+
+        /* Miniatura de cada tarjeta en el grid */
+        .producto__imagen {
+            width: 100%;
+            height: 160px;
+            object-fit: cover;
+            border-radius: 6px;
+            display: block;
+        }
+
+        /* La tarjeta completa es clicable y muestra la preview */
+        .producto {
+            cursor: pointer;
+        }
+
+        /* Tarjeta cuyo detalle se está viendo */
+        .producto--activo,
+        .producto:focus-visible {
+            outline: 2px solid #1a7a3c;
+            outline-offset: -2px;
+        }
+
+        /* Botón "Agregar al carrito" */
+        .producto__boton--carrito {
+            display: block;
+            margin-top: 0.5rem;
+        }
+
+        .producto__precio,
+        .detalle__precio {
+            font-weight: 700;
+            color: #1a7a3c;
+        }
+    </style>
+
 </head>
 
 <body>
 
-<div id="header"></div>
+<header>
+  <div id="header"></div>
+</header>
+
+<!-- =============================================================
+     CONTENIDO PRINCIPAL
+     No se incluye HEADER ni FOOTER como solicitaste.
+     ============================================================= -->
 
 <main class="contenedor">
 
+    <!-- Título de la sección -->
     <h1 class="titulo-pagina">Reactivos</h1>
 
-    <section class="controles" aria-label="Buscar y filtrar reactivos">
-        <div class="busqueda">
-            <label for="buscador">Buscar por nombre o descripción
-                <input class="campo" id="buscador" type="search" name="buscar" autocomplete="off">
-            </label>
-            <label for="ordenar">Ordenar
-                <select class="campo" id="ordenar">
-                    <option value="">Orden predeterminado</option>
-                    <option value="nombre-asc">Nombre: A a Z</option>
-                    <option value="nombre-desc">Nombre: Z a A</option>
-                </select>
-            </label>
-        </div>
-        <div class="filtros">
-            <label for="categoria">Categoría
-                <select class="campo" id="categoria">
-                    <option value="">Todas las categorías</option>
-                </select>
-            </label>
-            <label for="marca">Marca
-                <select class="campo" id="marca">
-                    <option value="">Todas las marcas</option>
-                </select>
-            </label>
-        </div>
-    </section>
 
-    <section class="catalogo-layout" aria-label="Catálogo de reactivos">
-        <div class="productos-grid" id="productosGrid" aria-busy="true">
-            <p class="cargando-productos" id="cargandoProductos" role="status">Cargando productos...</p>
-            <div class="sin-resultados" id="sinResultados" role="status">
+  
+
+    <!-- =========================================================
+         CATÁLOGO + DETALLE
+         ========================================================= -->
+
+    <section class="catalogo-layout">
+
+
+        <!-- =====================================================
+             GRID DE PRODUCTOS
+             ===================================================== -->
+
+        <div class="productos-grid" id="productosGrid">
+
+
+            <!-- Los productos se generan dinámicamente desde Google Sheets -->
+            <!-- Ver scripts/productos.js -->
+            <p class="cargando-productos" id="cargandoProductos">Cargando productos...</p>
+
+            <!-- Este mensaje aparece si ningún producto coincide -->
+            <div class="sin-resultados" id="sinResultados">
                 No se encontraron productos.
             </div>
+
         </div>
 
-        <aside class="detalle" aria-labelledby="detalleNombre">
-            <div class="detalle__placeholder">Selecciona un producto para ver sus detalles.</div>
 
-            <h2 class="detalle__titulo" id="detalleNombre" aria-live="polite">
-                Selecciona un producto
+        <!-- =====================================================
+             DETALLE DEL PRODUCTO
+             ===================================================== -->
+
+        <aside class="detalle">
+
+            <!-- Espacio donde posteriormente podrías colocar imagen -->
+            <div class="detalle__placeholder">
+                Producto seleccionado
+            </div>
+
+
+            <!-- El contenido se actualiza con JavaScript -->
+
+            <h2
+                class="detalle__titulo"
+                id="detalleNombre"
+            >
+                Ácido clorhídrico
             </h2>
-            <p class="detalle__marca" id="detalleMarca">
-                —
+
+            <p
+                class="detalle__marca"
+                id="detalleMarca"
+            >
+                MERCK
             </p>
+
+
             <p class="detalle__categoria">
+
                 <strong>Categoría:</strong>
-                <span id="detalleCategoria">—</span>
+
+                <span id="detalleCategoria">
+                    Reactivos
+                </span>
+
             </p>
+
             <p class="detalle__precio" id="detallePrecio">
                 <strong>Precio:</strong>
-                <span id="detallePrecioValor">—</span>
+                <span id="detallePrecioValor">$0.00</span>
             </p>
+
+
             <h3>Descripción</h3>
+
             <p class="detalle__descripcion">
-                Los detalles del producto se mostrarán al seleccionarlo.
+                Producto químico destinado a aplicaciones
+                profesionales, experimentales y procedimientos
+                especializados de laboratorio.
             </p>
+
+
+            <!-- Tabla de especificaciones -->
             <table class="tabla-datos">
-                <caption class="sr-only">Especificaciones del producto</caption>
+
                 <tbody>
+
                     <tr>
-                        <th scope="row">Pureza</th>
-                        <td id="detallePureza">—</td>
+                        <th>Pureza</th>
+                        <td id="detallePureza">
+                            +10.5%
+                        </td>
                     </tr>
+
                     <tr>
-                        <th scope="row">Grado</th>
-                        <td id="detalleGrado">—</td>
+                        <th>Grado</th>
+                        <td>
+                            Analítico
+                        </td>
                     </tr>
+
                     <tr>
-                        <th scope="row">Presentación</th>
-                        <td id="detallePresentacion">—</td>
+                        <th>Presentación</th>
+                        <td id="detallePresentacion">
+                            10 ml
+                        </td>
                     </tr>
+
                     <tr>
-                        <th scope="row">Marca</th>
-                        <td id="tablaMarca">—</td>
+                        <th>Marca</th>
+                        <td id="tablaMarca">
+                            MERCK
+                        </td>
                     </tr>
+
                 </tbody>
+
             </table>
+
+
+            <!-- Acciones -->
             <div class="detalle__acciones">
-                <button class="btn btn-principal" id="btnAgregarCarrito" type="button" disabled>
+
+                <button class="btn btn-principal" id="btnAgregarCarrito" type="button">
                     Añadir al carrito
                 </button>
-                <a class="btn btn-secundario" href="mailto:contactodlpuebla@gmail.com?subject=Solicitud%20de%20ficha%20t%C3%A9cnica">
+
+                <button class="btn btn-secundario">
                     Descargar ficha técnica
-                </a>
+                </button>
+
             </div>
+
         </aside>
+
     </section>
+
 </main>
 
-<div id="footer"></div>
+
+<footer>
+  <div id="footer"></div>
+</footer>
+
 </body>
 </html>
