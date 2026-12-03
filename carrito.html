@@ -3,8 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Carrito de Compras</title>
+    <meta name="description" content="Revisa y actualiza los productos seleccionados antes de preparar tu pedido con DeirLab.">
+    <title>Carrito de compras | DeirLab</title>
     <link rel="stylesheet" href="CSS/carrito.css">
+    <link rel="stylesheet" href="CSS/header.css">
+    <link rel="stylesheet" href="CSS/footer.css">
 
     <!-- El orden importa: primero las funciones compartidas, luego carrito.js -->
     <script src="scripts/carrito-storage.js" defer></script>
@@ -14,33 +17,22 @@
 
 <body>
 
-    <header>
-        <div id="header"></div>
-    </header>
+    <div id="header"></div>
 
-    <!-- Contenedor principal de la página (sin header ni footer) -->
     <main class="container">
-
-        <!-- ========================================== -->
-        <!-- AQUÍ PONDRÁS LA IMAGEN DEL ASTRONAUTA      -->
-        <!-- ========================================== -->
-
         <h1 class="page-title">Carrito de Compras</h1>
 
         <div class="cart-layout">
-            <!-- Sección de la lista de productos -->
-            <section class="cart-items-section">
+            <section class="cart-items-section" aria-label="Productos en el carrito">
                 <div class="cart-table-header">
-                    <div class="col-product">Producto</div>
-                    <div class="col-ref">Referencia</div>
-                    <div class="col-price">Precio Unitario</div>
-                    <div class="col-qty">Cantidad</div>
-                    <div class="col-subtotal">Subtotal</div>
+                    <span class="col-product">Producto</span>
+                    <span class="col-ref">Referencia</span>
+                    <span class="col-price">Precio unitario</span>
+                    <span class="col-qty">Cantidad</span>
+                    <span class="col-subtotal">Subtotal</span>
                     <div class="col-action"></div>
                 </div>
-
-                <!-- Aquí JavaScript inyecta los items guardados en localStorage -->
-                <div id="cart-container"></div>
+                <div id="cart-container" aria-live="polite"></div>
             </section>
 
             <!-- Sección del resumen del pedido -->
@@ -65,9 +57,7 @@
                     <span id="summary-total" class="total-amount">$0.00</span>
                 </div>
 
-                 <a href="resumen.html">
-                    <button class="btn-checkout">Finalizar pedido </button>
-               </a>
+                <a href="resumen.html" class="btn-checkout">Finalizar pedido</a>
                 <div class="continue-shopping">
                     <a href="home.html">Continuar Comprando</a>
                 </div>
@@ -75,9 +65,7 @@
         </div>
     </main>
 
-    <footer>
-        <div id="footer"></div>
-    </footer>
+    <div id="footer"></div>
 
 </body>
 </html>
