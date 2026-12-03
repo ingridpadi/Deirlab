@@ -1,6 +1,73 @@
-window.DEIRLAB_CATALOGO = {
-  sheetId: "1KggjHz1PoV50ZOiUjqH9cCD1wW2iXxBY1EwvjXjVitI",
-  sheetName: "Material de Laborario",
-  campoPrecio: "COSTO",
-  prefijo: "MAT-"
-};
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Encuentra material de laboratorio y consumibles profesionales en el catálogo de DeirLab.">
+    <title>Material de Laboratorio | DeirLab</title>
+    <link rel="stylesheet" href="CSS/productos.css">
+    <link rel="stylesheet" href="CSS/header.css">
+    <link rel="stylesheet" href="CSS/footer.css">
+    <script src="scripts/carrito-storage.js" defer></script>
+    <script src="scripts/material.js" defer></script>
+    <script src="scripts/catalogo.js" defer></script>
+    <script src="scripts/components.js" defer></script>
+</head>
+<body>
+<div id="header"></div>
+<main class="contenedor">
+    <h1 class="titulo-pagina">Material de Laboratorio</h1>
+    <section class="controles" aria-label="Buscar y filtrar material de laboratorio">
+        <div class="busqueda">
+            <label for="buscador">Buscar por nombre o descripción
+                <input class="campo" id="buscador" type="search" autocomplete="off">
+            </label>
+            <label for="ordenar">Ordenar
+                <select class="campo" id="ordenar">
+                    <option value="">Orden predeterminado</option>
+                    <option value="nombre-asc">Nombre: A a Z</option>
+                    <option value="nombre-desc">Nombre: Z a A</option>
+                </select>
+            </label>
+        </div>
+        <div class="filtros">
+            <label for="categoria">Categoría
+                <select class="campo" id="categoria"><option value="">Todas las categorías</option></select>
+            </label>
+            <label for="marca">Marca
+                <select class="campo" id="marca"><option value="">Todas las marcas</option></select>
+            </label>
+        </div>
+    </section>
+    <section class="catalogo-layout" aria-label="Catálogo de material">
+        <div class="productos-grid" id="productosGrid" aria-busy="true">
+            <p class="cargando-productos" id="cargandoProductos" role="status">Cargando material...</p>
+            <div class="sin-resultados" id="sinResultados" role="status">No se encontró material.</div>
+        </div>
+        <aside class="detalle" aria-labelledby="detalleNombre">
+            <div class="detalle__placeholder">Selecciona un producto para ver sus detalles.</div>
+            <h2 class="detalle__titulo" id="detalleNombre" aria-live="polite">Selecciona un producto</h2>
+            <p class="detalle__marca" id="detalleMarca">—</p>
+            <p class="detalle__categoria"><strong>Categoría:</strong> <span id="detalleCategoria">—</span></p>
+            <p class="detalle__precio" id="detallePrecio"><strong>Precio:</strong> <span id="detallePrecioValor">—</span></p>
+            <h3>Descripción</h3>
+            <p class="detalle__descripcion">Los detalles del producto se mostrarán al seleccionarlo.</p>
+            <table class="tabla-datos">
+                <caption class="sr-only">Especificaciones del producto</caption>
+                <tbody>
+                    <tr><th scope="row">Pureza</th><td id="detallePureza">—</td></tr>
+                    <tr><th scope="row">Grado</th><td id="detalleGrado">—</td></tr>
+                    <tr><th scope="row">Presentación</th><td id="detallePresentacion">—</td></tr>
+                    <tr><th scope="row">Marca</th><td id="tablaMarca">—</td></tr>
+                </tbody>
+            </table>
+            <div class="detalle__acciones">
+                <button class="btn btn-principal" id="btnAgregarCarrito" type="button" disabled>Añadir al carrito</button>
+                <a class="btn btn-secundario" href="mailto:contactodlpuebla@gmail.com?subject=Solicitud%20de%20ficha%20t%C3%A9cnica">Solicitar ficha técnica</a>
+            </div>
+        </aside>
+    </section>
+</main>
+<div id="footer"></div>
+</body>
+</html>
