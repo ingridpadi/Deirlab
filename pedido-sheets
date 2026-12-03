@@ -1,0 +1,202 @@
+// scripts/pedido-sheets.js
+// Cargar DESPUÉS de carrito-storage.js y resumen.js.
+// Usa funciones globales de carrito-storage.js: obtenerCarrito, guardarCarrito, calcularTotales.
+
+(() => {
+  'use strict';
+
+  // 1) Pega aquí la URL de tu implementación de Apps Script (termina en /exec)
+  const URL_PEDIDOS = 'https://script.google.com/macros/s/AKfycbxFo78uYxpzLra3fKfdKcNDItgHRwz4huUAXh-1tbSfKC_vmYA-4JYfshf6gppzKxiK/exec';
+
+  const CLAVE_ULTIMO_PEDIDO = 'deirlab_ultimo_pedido';
+  const INTERVALO_ESTADO_MS = 30000; // cada cuánto se revisa el STATUS en la hoja
+
+  // 2) Categoría según el prefijo del ID del producto (ajusta los prefijos a los tuyos).
+  //    Si el producto ya trae "categoria", se usa esa.
+  const CATEGORIAS_POR_PREFIJO = {
+    REA: 'Reactivos',
+    MAT: 'Material de laboratorio',
+    EQU: 'Equipos de laboratorio',
+    SEG: 'Material de seguridad'
+  };
+
+  const $ = (id) => document.getElementById(id);
+  let enviando = false;
+  let yaEnviado = false;
+
+  function categoriaDe(producto) {
+    if (producto.categoria) return String(producto.categoria);
+    const prefijo = String(producto.id || '').split('-')[0].toUpperCase();
+    return CATEGORIAS_POR_PREFIJO[prefijo] || 'General';
+  }
+
+  function generarIdPedido() {
+    const f = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    const azar = Math.random().toString(36).slice(2, 6).toUpperCase();
+    return `DL-${f.getFullYear()}${p(f.getMonth() + 1)}${p(f.getDate())}-${azar}`;
+  }
+
+  function mostrarMensaje(texto, esError) {
+    const el = $('orderStatus');
+    if (!el) return;
+    el.textContent = texto;
+    el.classList.toggle('is-error', Boolean(esError));
+  }
+
+  // ---------- Status que tú escribes en la hoja ----------
+
+  function pintarEstado(status) {
+    const badge = $('orderStatusBadge');
+    if (!badge || !status) return;
+    badge.textContent = status;
+    badge.dataset.status = status
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, '-');
+  }
+
+  async function consultarEstado(id) {
+    const r = await fetch(`${URL_PEDIDOS}?id=${encodeURIComponent(id)}`);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const datos = await r.json();
+    return datos.ok ? datos.status : null;
+  }
+
+  function seguirPedido(id) {
+    const actualizar = async () => {
+      try {
+        const status = await consultarEstado(id);
+        if (status) pintarEstado(status);
+      } catch (_) { /* sin conexión: se reintenta en el siguiente ciclo */ }
+    };
+    actualizar();
+    setInterval(actualizar, INTERVALO_ESTADO_MS);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) actualizar();
+    });
+  }
+
+  // ---------- Envío del pedido ----------
+
+  function leerFormulario() {
+    const v = (id) => ($(id) && $(id).value ? $(id).value.trim() : '');
+    const direccion = [
+      v('address'),
+      v('suburb') ? 'Col. ' + v('suburb') : '',
+      v('postalCode') ? 'C.P. ' + v('postalCode') : '',
+      v('city'),
+      v('state'),
+      v('country')
+    ].filter(Boolean).join(', ');
+
+    return {
+      cliente: v('institution') ? `${v('clientName')} - ${v('institution')}` : v('clientName'),
+      contacto: v('phone'),
+      correo: v('email'),
+      direccion: direccion + (v('notes') ? ' | Notas: ' + v('notes') : '')
+    };
+  }
+
+  async function enviarPedido(e) {
+    e.preventDefault();
+    if (enviando || yaEnviado) return;
+
+    let carrito;
+    try {
+      carrito = obtenerCarrito();
+    } catch (error) {
+      mostrarMensaje(error.message, true);
+      return;
+    }
+    if (!carrito.length) {
+      mostrarMensaje('Tu carrito está vacío.', true);
+      return;
+    }
+
+    const idPedido = ($('orderId').textContent || '').trim() || generarIdPedido();
+    $('orderId').textContent = idPedido;
+    const titulo = document.querySelector('.highlight-id');
+    if (titulo) titulo.textContent = idPedido;
+
+    const { total } = calcularTotales(carrito);
+    const payload = {
+      id: idPedido,
+      ...leerFormulario(),
+      total,
+      items: carrito.map((p) => ({
+        id: p.id,
+        nombre: p.nombre,
+        referencia: p.referencia || '',
+        cantidad: p.cantidad,
+        precio: p.precio,
+        categoria: categoriaDe(p)
+      }))
+    };
+
+    const boton = $('orderSubmit');
+    enviando = true;
+    boton.disabled = true;
+    mostrarMensaje('Enviando tu pedido...');
+
+    try {
+      // text/plain evita el preflight de CORS con Apps Script
+      const r = await fetch(URL_PEDIDOS, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const respuesta = await r.json();
+      if (!respuesta.ok) throw new Error(respuesta.error || 'Error desconocido');
+
+      try {
+        localStorage.setItem(CLAVE_ULTIMO_PEDIDO, JSON.stringify({
+          id: idPedido,
+          fecha: new Date().toISOString()
+        }));
+      } catch (_) {}
+      try { guardarCarrito([]); } catch (_) {}
+
+      yaEnviado = true;
+      boton.textContent = 'Pedido enviado';
+      document.querySelectorAll('#orderForm input, #orderForm textarea')
+        .forEach((el) => { el.readOnly = true; });
+      mostrarMensaje('¡Pedido enviado! Aquí abajo verás el estado de tu pedido cuando lo actualicemos.');
+      pintarEstado('Pendiente');
+      seguirPedido(idPedido);
+    } catch (error) {
+      // Si se reintenta se reutiliza el mismo ID, así que no se duplica en la hoja
+      boton.disabled = false;
+      mostrarMensaje('No se pudo enviar el pedido. Revisa tu conexión e inténtalo de nuevo.', true);
+      console.error('Error al enviar el pedido:', error);
+    } finally {
+      enviando = false;
+    }
+  }
+
+  // ---------- Inicio ----------
+
+  const formulario = $('orderForm');
+  if (!formulario) return;
+  formulario.addEventListener('submit', enviarPedido);
+
+  // Si el carrito está vacío y hay un pedido reciente, se muestra su estado
+  let carritoInicial = [];
+  try { carritoInicial = obtenerCarrito(); } catch (_) {}
+
+  if (!carritoInicial.length) {
+    try {
+      const guardado = JSON.parse(localStorage.getItem(CLAVE_ULTIMO_PEDIDO) || 'null');
+      if (guardado && guardado.id) {
+        yaEnviado = true;
+        $('orderId').textContent = guardado.id;
+        const titulo = document.querySelector('.highlight-id');
+        if (titulo) titulo.textContent = guardado.id;
+        $('orderDate').textContent = new Date(guardado.fecha).toLocaleString('es-MX');
+        mostrarMensaje('Este es tu último pedido enviado.');
+        seguirPedido(guardado.id);
+      }
+    } catch (_) {}
+  }
+})();
