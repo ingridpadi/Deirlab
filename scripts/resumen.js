@@ -1,40 +1,64 @@
-// Clave para almacenar los productos en el LocalStorage
-const STORAGE_KEY = 'deirlab_cart';
-
-// Productos por defecto (se guardan automáticamente en LocalStorage si aún no existen)
-const defaultCartItems = [
-  { id: 1, name: "Microscopio Binocular Avanzado Mdl. 300", ref: "DL-M001", qty: 1, unitPrice: 69000 },
-  { id: 2, name: "Kit de Reactivos de Bioquímica Básica", ref: "DL-R100", qty: 2, unitPrice: 15600 },
-  { id: 3, name: "Centrífuga de Mesa de Alta Velocidad", ref: "DL-C200", qty: 1, unitPrice: 24000 },
-  { id: 4, name: "Set de Pipetas Automáticas", ref: "DL-P110", qty: 1, unitPrice: 9000 }
-];
-
 /**
- * Obtener productos desde LocalStorage
+ * Obtener productos desde carrito-storage.js (clave 'carrito')
  */
 function getCartItems() {
-  const storedCart = localStorage.getItem(STORAGE_KEY);
-  if (!storedCart) {
-    // Si no existen productos en LocalStorage, guardamos la lista por defecto
-    saveCartItems(defaultCartItems);
-    return defaultCartItems;
+  if (typeof obtenerCarrito === 'function') {
+    return obtenerCarrito();
   }
-  return JSON.parse(storedCart);
-}
-
-/**
- * Guardar productos en LocalStorage
- * @param {Array} items - Arreglo de productos a guardar
- */
-function saveCartItems(items) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  try {
+    return JSON.parse(localStorage.getItem('carrito')) || [];
+  } catch {
+    return [];
+  }
 }
 
 /**
  * Formateador de Moneda MXN
  */
 function formatCurrency(amount) {
-  return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(amount);
+  return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(amount || 0);
+}
+
+/**
+ * Normaliza las propiedades de cada producto guardado en el carrito
+ */
+function normalizeItem(item) {
+  const qty = Number(item.cantidad ?? item.qty ?? 1) || 1;
+  const name = item.nombre ?? item.name ?? item.titulo ?? 'Producto sin nombre';
+  const ref = item.codigo ?? item.ref ?? item.sku ?? item.id ?? '—';
+
+  // Limpia el precio por si viene como texto (ej. "$1,250.00") o número
+  const rawPrice = item.precio ?? item.unitPrice ?? item.price ?? 0;
+  const unitPrice = typeof rawPrice === 'number'
+    ? rawPrice
+    : parseFloat(String(rawPrice).replace(/[^0-9.-]+/g, '')) || 0;
+
+  return { id: item.id, name, ref, qty, unitPrice };
+}
+
+/**
+ * Rellena el ID y fecha del pedido en la cabecera
+ */
+function initOrderHeader() {
+  const orderIdEl = document.getElementById('orderId');
+  const highlightIdEl = document.querySelector('.highlight-id');
+  const orderDateEl = document.getElementById('orderDate');
+
+  const generatedId = `DL-${Date.now().toString().slice(-6)}`;
+
+  if (orderIdEl && !orderIdEl.textContent.trim()) {
+    orderIdEl.textContent = generatedId;
+  }
+  if (highlightIdEl && !highlightIdEl.textContent.trim()) {
+    highlightIdEl.textContent = orderIdEl ? orderIdEl.textContent : generatedId;
+  }
+  if (orderDateEl && !orderDateEl.textContent.trim()) {
+    orderDateEl.textContent = new Intl.DateTimeFormat('es-MX', {
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric'
+    }).format(new Date());
+  }
 }
 
 /**
@@ -44,18 +68,21 @@ function renderOrderSummary() {
   const itemsListEl = document.getElementById('itemsList');
   if (!itemsListEl) return;
 
-  // Cargar productos desde LocalStorage
-  const cartItems = getCartItems();
-  
+  const rawCart = getCartItems();
+  const cartItems = rawCart.map(normalizeItem);
+
   let subtotal = 0;
   let totalQty = 0;
   itemsListEl.innerHTML = '';
+
+  const submitBtn = document.getElementById('orderSubmit');
 
   if (cartItems.length === 0) {
     itemsListEl.innerHTML = `
       <li style="padding: 1rem; text-align: center; color: #94a3b8; font-style: italic;">
         El carrito de compras está vacío.
       </li>`;
+    if (submitBtn) submitBtn.disabled = true;
   } else {
     cartItems.forEach(item => {
       const itemSubtotal = item.qty * item.unitPrice;
@@ -74,6 +101,8 @@ function renderOrderSummary() {
       `;
       itemsListEl.appendChild(li);
     });
+
+    if (submitBtn) submitBtn.disabled = false;
   }
 
   // Actualizar el contador del ícono del carrito en el Navbar
@@ -104,7 +133,7 @@ function setupFormHandlers() {
     form.addEventListener('submit', function(event) {
       event.preventDefault();
 
-      const currentCart = getCartItems();
+      const currentCart = getCartItems().map(normalizeItem);
 
       const orderSummaryData = {
         orderId: document.getElementById('orderId').innerText,
@@ -129,7 +158,7 @@ function setupFormHandlers() {
             `Redirigiendo a la pasarela de pago...`);
 
       // Si deseas vaciar el carrito al confirmar el pedido, descomenta la siguiente línea:
-      // localStorage.removeItem(STORAGE_KEY);
+      // localStorage.removeItem('carrito');
     });
   }
 
@@ -144,6 +173,7 @@ function setupFormHandlers() {
 
 // Inicializar cuando el DOM esté listo
 document.addEventListener('DOMContentLoaded', () => {
+  initOrderHeader();
   renderOrderSummary();
   setupFormHandlers();
 });
