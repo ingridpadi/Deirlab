@@ -1,3 +1,9 @@
+// Pega aquí la URL de tu implementación de Google Apps Script (termina en /exec)
+const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwzvOhObt8asdA2DTCAqEXRiynJc6brEskI1YHQNi2RInu4p2pRvxK34lI539FXEQ3E/exec';
+
+// Enlace a WhatsApp
+const WHATSAPP_URL = 'https://wa.me/qr/MTZ7QQG3PKUHA1';
+
 /**
  * Obtener productos desde carrito-storage.js (clave 'carrito')
  */
@@ -27,7 +33,6 @@ function normalizeItem(item) {
   const name = item.nombre ?? item.name ?? item.titulo ?? 'Producto sin nombre';
   const ref = item.codigo ?? item.ref ?? item.sku ?? item.id ?? '—';
 
-  // Limpia el precio por si viene como texto (ej. "$1,250.00") o número
   const rawPrice = item.precio ?? item.unitPrice ?? item.price ?? 0;
   const unitPrice = typeof rawPrice === 'number'
     ? rawPrice
@@ -125,40 +130,82 @@ function renderOrderSummary() {
 }
 
 /**
- * Manejador del Formulario
+ * Envía el pedido a Google Sheets y abre WhatsApp
  */
 function setupFormHandlers() {
   const form = document.getElementById('orderForm');
+  const submitBtn = document.getElementById('orderSubmit');
+  const statusEl = document.getElementById('orderStatus');
+
   if (form) {
-    form.addEventListener('submit', function(event) {
+    form.addEventListener('submit', async function(event) {
       event.preventDefault();
 
       const currentCart = getCartItems().map(normalizeItem);
+      if (currentCart.length === 0) return;
 
-      const orderSummaryData = {
-        orderId: document.getElementById('orderId').innerText,
-        date: document.getElementById('orderDate').innerText,
-        client: document.getElementById('clientName').value,
-        institution: document.getElementById('institution').value,
-        phone: document.getElementById('phone').value,
-        email: document.getElementById('email').value,
-        address: `${document.getElementById('address').value}, ${document.getElementById('suburb').value}, C.P. ${document.getElementById('postalCode').value}, ${document.getElementById('city').value}, ${document.getElementById('state').value}, ${document.getElementById('country').value}`,
-        notes: document.getElementById('notes').value,
-        items: currentCart,
-        totalPaid: document.getElementById('totalDisplay').innerText
+      // Formatea todos los productos en una lista legible para la celda de Google Sheets
+      const productsSummary = currentCart
+        .map(item => `${item.qty}x ${item.name} (Ref: ${item.ref}) - ${formatCurrency(item.qty * item.unitPrice)}`)
+        .join('\n');
+
+      const payload = {
+        orderId: document.getElementById('orderId').textContent.trim(),
+        orderDate: document.getElementById('orderDate').textContent.trim(),
+        clientName: document.getElementById('clientName').value.trim(),
+        institution: document.getElementById('institution').value.trim(),
+        phone: document.getElementById('phone').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        address: document.getElementById('address').value.trim(),
+        suburb: document.getElementById('suburb').value.trim(),
+        postalCode: document.getElementById('postalCode').value.trim(),
+        city: document.getElementById('city').value.trim(),
+        state: document.getElementById('state').value.trim(),
+        country: document.getElementById('country').value.trim(),
+        notes: document.getElementById('notes').value.trim(),
+        productsSummary: productsSummary,
+        subtotal: document.getElementById('subtotalDisplay').textContent.trim(),
+        shipping: document.getElementById('shippingDisplay').textContent.trim(),
+        tax: document.getElementById('taxDisplay').textContent.trim(),
+        total: document.getElementById('totalDisplay').textContent.trim()
       };
 
-      console.log("Orden procesada desde LocalStorage:", orderSummaryData);
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Registrando pedido...';
+      }
+      if (statusEl) {
+        statusEl.textContent = 'Guardando pedido y abriendo WhatsApp...';
+      }
 
-      alert(`✅ ¡Cuestionario de Pedido Confirmado!\n\n` +
-            `ID Pedido: ${orderSummaryData.orderId}\n` +
-            `Cliente: ${orderSummaryData.client}\n` +
-            `Artículos: ${orderSummaryData.items.length} producto(s) cargado(s)\n` +
-            `Pago Total: ${orderSummaryData.totalPaid}\n\n` +
-            `Redirigiendo a la pasarela de pago...`);
+      try {
+        await fetch(GOOGLE_SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
 
-      // Si deseas vaciar el carrito al confirmar el pedido, descomenta la siguiente línea:
-      // localStorage.removeItem('carrito');
+        if (statusEl) {
+          statusEl.textContent = `✅ Pedido ${payload.orderId} registrado. Redirigiendo a WhatsApp...`;
+        }
+
+        // Abre tu enlace de WhatsApp
+        window.open(WHATSAPP_URL, '_blank', 'noopener,noreferrer');
+
+        // Opcional: descomenta la siguiente línea si quieres vaciar el carrito tras enviar el pedido
+        // localStorage.removeItem('carrito');
+      } catch (error) {
+        console.error('Error al enviar pedido a Google Sheets:', error);
+        if (statusEl) {
+          statusEl.textContent = 'Hubo un problema al registrar el pedido. Intenta de nuevo.';
+        }
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Validar datos del pedido';
+        }
+      }
     });
   }
 
