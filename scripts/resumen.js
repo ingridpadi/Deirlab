@@ -1,5 +1,5 @@
 // 1. PEGA AQUÍ LA URL DE TU IMPLEMENTACIÓN DE GOOGLE APPS SCRIPT (termina en /exec)
-const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwzvOhObt8asdA2DTCAqEXRiynJc6brEskI1YHQNi2RInu4p2pRvxK34lI539FXEQ3E/exec';
+const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxiUH1CUZJfOrEEhK7K2NdB220yO7hOx9czJcAPSpQ4sDNFeQkactDVGUkg4Vo8eyOV/exec';
 
 // 2. ENLACE DE WHATSAPP
 const WHATSAPP_URL = 'https://wa.me/qr/MTZ7QQG3PKUHA1';
